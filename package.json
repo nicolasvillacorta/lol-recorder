@@ -6,7 +6,8 @@
   "scripts": {
     "start": "electron .",
     "icon": "node scripts/make-icon.js",
-    "shortcut": "electron scripts/shortcut.js"
+    "shortcut": "electron scripts/shortcut.js",
+    "icons": "electron scripts/make-icon.js"
   },
   "type": "commonjs",
   "devDependencies": {

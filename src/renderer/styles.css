@@ -93,6 +93,11 @@ input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
   display: flex; flex-direction: column; gap: 12px; min-height: 0;
   padding: 12px; background: var(--bg-deep); border-right: 1px solid var(--line);
 }
+.side-brand {
+  display: flex; align-items: center; gap: 10px; margin: 2px 2px 4px;
+  font-size: 16px; font-weight: 700; letter-spacing: -.2px; color: var(--text);
+}
+.side-brand img { display: block; flex: none; }
 .rec-card {
   display: flex; align-items: center; gap: 12px;
   padding: 12px; border-radius: var(--radius);

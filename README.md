@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="460" alt="LoL Recorder"></p>
+
 # LoL Recorder
 
 App de escritorio (Windows) que graba solas tus partidas de League of Legends y te deja verlas con marcadores de asesinatos, muertes, asistencias, objetivos y estructuras.

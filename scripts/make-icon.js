@@ -1,122 +1,194 @@
-// Dibuja el ícono de LoL Recorder y lo guarda como assets/icon.ico (+ icon.png).
-// Sin dependencias: pinta píxeles con supermuestreo, codifica PNG con zlib y arma el ICO.
-// Uso: node scripts/make-icon.js
+// Genera el logo de LoL Recorder en vector (SVG) y, a partir de él, todos los íconos.
+// Uso: npm run icons   (corre con Electron: usa Chromium para pasar el SVG a PNG)
+//
+// Construcción (grilla de 334 x 172):
+//  - "L" + "o": un solo trazo continuo. El pie de la L se convierte en la base del anillo.
+//  - El anillo es una rueda de video con el play adentro; el punto rojo es la luz REC.
+//  - La segunda "L" toca el anillo por la derecha.
 const fs = require('fs');
 const path = require('path');
-const zlib = require('zlib');
 
-const C = {
-  tile: [28, 28, 30],
-  edge: [48, 48, 52],
-  housing: [15, 15, 16],
-  rec: [255, 69, 58],
-  recHi: [255, 128, 118],
-  track: [58, 58, 61],
-  amber: [232, 163, 61],
+const PAL = {
+  lime: '#CCFF00',
+  mint: '#00FFCC',
+  teal: '#00A386',
+  tealDeep: '#006B5A',
+  rec: '#FF3B30',
+  white: '#F0F4F8',
+  tile: '#0E1114',
+  tileEdge: '#232A30',
+  idle: '#8A939C',
 };
 
-// Formas en coordenadas 0..1. Devuelve el color del píxel o null (transparente).
-function shade(x, y, size, opts = {}) {
-  const small = opts.tray || size <= 24;
-  const lamp = opts.lamp || C.rec;
-  const inRound = (x0, y0, x1, y1, r) => {
-    if (x < x0 || x > x1 || y < y0 || y > y1) return false;
-    const cx = Math.min(Math.max(x, x0 + r), x1 - r);
-    const cy = Math.min(Math.max(y, y0 + r), y1 - r);
-    return (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
-  };
-  const inCircle = (cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+// ---------- geometría ----------
+const G = { left: 10, cx: 153, cy: 88, r: 76, top: 26, base: 164, stem: 36, footTop: 128, foot: 88 };
+// punto del anillo donde se apoya la parte de arriba del pie de la primera L
+const footJoinX = +(G.cx - Math.sqrt(G.r ** 2 - (G.footTop - G.cy) ** 2)).toFixed(2);
+const DOT_ANGLE = (-42 * Math.PI) / 180;
+const dot = { x: +(G.cx + G.r * Math.cos(DOT_ANGLE)).toFixed(2), y: +(G.cy + G.r * Math.sin(DOT_ANGLE)).toFixed(2) };
 
-  if (!inRound(0.03, 0.03, 0.97, 0.97, 0.22)) return null;
-  let col = inRound(0.05, 0.05, 0.95, 0.95, 0.2) ? C.tile : C.edge;
-
-  if (small) {
-    // A 16-24 px solo se lee la luz REC
-    if (inCircle(0.5, 0.5, 0.3)) col = C.housing;
-    if (inCircle(0.5, 0.5, 0.22)) col = lamp;
-    return col;
-  }
-  const cy = 0.42;
-  if (inCircle(0.5, cy, 0.25)) col = C.housing;
-  if (inCircle(0.5, cy, 0.19)) col = C.rec;
-  if (inCircle(0.44, cy - 0.06, 0.06)) col = C.recHi; // brillo de la lámpara
-  // línea de tiempo con el tramo visto en ámbar y el cursor
-  if (inRound(0.2, 0.74, 0.8, 0.8, 0.03)) col = x < 0.56 ? C.amber : C.track;
-  if (inRound(0.545, 0.69, 0.575, 0.85, 0.012)) col = C.amber;
-  return col;
+function playPath(cx, cy, h) {
+  // triángulo de play con esquinas redondeadas por el trazo (stroke-linejoin round)
+  const w = h * 0.86;
+  const x0 = cx - w * 0.42;
+  return `M${x0} ${cy - h / 2} L${x0 + w} ${cy} L${x0} ${cy + h / 2} Z`;
 }
 
-function render(size, opts) {
-  const ss = 4; // supermuestreo para bordes suaves
-  const px = Buffer.alloc(size * size * 4);
-  for (let py = 0; py < size; py++) {
-    for (let pxx = 0; pxx < size; pxx++) {
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let sy = 0; sy < ss; sy++) {
-        for (let sx = 0; sx < ss; sx++) {
-          const c = shade((pxx + (sx + 0.5) / ss) / size, (py + (sy + 0.5) / ss) / size, size, opts);
-          if (c) { r += c[0]; g += c[1]; b += c[2]; a++; }
-        }
-      }
-      const i = (py * size + pxx) * 4;
-      if (a) { px[i] = r / a; px[i + 1] = g / a; px[i + 2] = b / a; px[i + 3] = (a / (ss * ss)) * 255; }
-    }
-  }
-  return px;
+function markParts(sw) {
+  const lo = [
+    `M${footJoinX} ${G.footTop}`,
+    `H${G.left + G.stem}`,
+    `V${G.top}`,
+    `H${G.left}`,
+    `V${G.base}`,
+    `H${G.cx}`,
+    `A${G.r} ${G.r} 0 1 0 ${footJoinX} ${G.footTop}`,
+  ].join(' ');
+  const x2 = G.cx + G.r; // la segunda L arranca tangente al anillo
+  const l2 = `M${x2} ${G.top} H${x2 + G.stem} V${G.footTop} H${x2 + G.foot} V${G.base} H${x2} Z`;
+  return { lo, l2, play: playPath(G.cx + 3, G.cy, 58), sw };
 }
 
-const CRC = new Int32Array(256).map((_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c;
-});
-function crc32(buf) {
-  let c = -1;
-  for (const byte of buf) c = CRC[(c ^ byte) & 0xff] ^ (c >>> 8);
-  return (c ^ -1) >>> 0;
-}
-function chunk(type, data) {
-  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
-  const td = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
-  return Buffer.concat([len, td, crc]);
-}
-function png(size, opts) {
-  const px = render(size, opts);
-  const raw = Buffer.alloc((size * 4 + 1) * size);
-  for (let y = 0; y < size; y++) px.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; ihdr[9] = 6; // 8 bits, RGBA
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
+// Marca "LoL" (horizontal). bg: color de fondo opcional detrás.
+function markSvg({ sw = 10, x = 0, y = 0, scale = 1, id = 'm' } = {}) {
+  const p = markParts(sw);
+  return `
+  <g transform="translate(${x} ${y}) scale(${scale})">
+    <defs>
+      <linearGradient id="${id}-a" x1="10" y1="0" x2="229" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="${PAL.lime}"/><stop offset="1" stop-color="${PAL.mint}"/>
+      </linearGradient>
+      <linearGradient id="${id}-b" x1="229" y1="${G.top}" x2="317" y2="${G.base}" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="${PAL.mint}"/><stop offset="1" stop-color="${PAL.tealDeep}"/>
+      </linearGradient>
+      <mask id="${id}-k" maskUnits="userSpaceOnUse" x="-20" y="-20" width="380" height="220">
+        <rect x="-20" y="-20" width="380" height="220" fill="#fff"/>
+        <circle cx="${dot.x}" cy="${dot.y}" r="${sw * 1.45}" fill="#000"/>
+      </mask>
+    </defs>
+    <g fill="none" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${p.l2}" stroke="url(#${id}-b)"/>
+      <path d="${p.lo}" stroke="url(#${id}-a)" mask="url(#${id}-k)"/>
+      <path d="${p.play}" stroke="url(#${id}-a)"/>
+    </g>
+    <circle cx="${dot.x}" cy="${dot.y}" r="${sw * 0.85}" fill="${PAL.rec}"/>
+  </g>`;
 }
 
-function ico(sizes, opts) {
-  const pngs = sizes.map((s) => png(s, opts));
-  const header = Buffer.alloc(6);
-  header.writeUInt16LE(1, 2); header.writeUInt16LE(sizes.length, 4);
-  let offset = 6 + 16 * sizes.length;
-  const entries = sizes.map((s, i) => {
-    const e = Buffer.alloc(16);
-    e[0] = s >= 256 ? 0 : s; e[1] = s >= 256 ? 0 : s;
-    e.writeUInt16LE(1, 4); e.writeUInt16LE(32, 6);
-    e.writeUInt32LE(pngs[i].length, 8); e.writeUInt32LE(offset, 12);
-    offset += pngs[i].length;
-    return e;
-  });
-  return Buffer.concat([header, ...entries, ...pngs]);
+// Ícono cuadrado: solo la "o" (anillo + play + REC), que se lee hasta 16 px.
+function iconSvg({ tile = true, ring, lamp = PAL.rec, sw = 9 } = {}) {
+  const cx = 50, cy = 52, r = 30;
+  const a = DOT_ANGLE;
+  const d = { x: +(cx + r * Math.cos(a)).toFixed(2), y: +(cy + r * Math.sin(a)).toFixed(2) };
+  const ringStroke = ring || 'url(#ig)';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="ig" x1="20" y1="80" x2="80" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="${PAL.lime}"/><stop offset="1" stop-color="${PAL.mint}"/>
+    </linearGradient>
+    <mask id="ik" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"/><circle cx="${d.x}" cy="${d.y}" r="${sw * 1.5}" fill="#000"/>
+    </mask>
+  </defs>
+  ${tile ? `<rect x="2" y="2" width="96" height="96" rx="22" fill="${PAL.tile}" stroke="${PAL.tileEdge}" stroke-width="2"/>` : ''}
+  <g fill="none" stroke="${ringStroke}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="${cx}" cy="${cy}" r="${r}" mask="url(#ik)"/>
+    <path d="${playPath(cx + 1.5, cy, 24)}"/>
+  </g>
+  <circle cx="${d.x}" cy="${d.y}" r="${sw * 0.9}" fill="${lamp}"/>
+</svg>`;
 }
 
+function logoSvg() {
+  // logo horizontal: marca + nombre (para README y documentación)
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 180" role="img" aria-label="LoL Recorder">
+  <style>.n{fill:${PAL.white}}.s{fill:#9AA6B2}@media (prefers-color-scheme: light){.n{fill:#14181C}.s{fill:#56606B}}</style>
+  ${markSvg({ x: 0, y: 0, scale: 1 })}
+  <text x="372" y="108" class="n" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="84" font-weight="700" letter-spacing="-1.5">LoLRecorder</text>
+  <text x="376" y="149" class="s" font-family="Inter, 'Segoe UI', Roboto, Arial, sans-serif" font-size="25" font-weight="500" letter-spacing="5">GAME VIDEO RECORDER</text>
+</svg>`;
+}
+
+function markOnlySvg() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 334 172" role="img" aria-label="LoL Recorder">${markSvg()}
+</svg>`;
+}
+
+// ---------- salida ----------
 const out = path.join(__dirname, '..', 'assets');
 fs.mkdirSync(out, { recursive: true });
-fs.writeFileSync(path.join(out, 'icon.ico'), ico([16, 24, 32, 48, 64, 128, 256]));
-fs.writeFileSync(path.join(out, 'icon.png'), png(256));
-// Bandeja del sistema: la luz REC gris en reposo y roja mientras graba
-fs.writeFileSync(path.join(out, 'tray-idle.ico'), ico([16, 20, 24, 32, 40, 48], { tray: true, lamp: [120, 120, 126] }));
-fs.writeFileSync(path.join(out, 'tray-rec.ico'), ico([16, 20, 24, 32, 40, 48], { tray: true }));
-console.log('Íconos listos en assets/');
+const svgs = {
+  'logo.svg': logoSvg(),
+  'logo-mark.svg': markOnlySvg(),
+  'icon.svg': iconSvg(),
+};
+for (const [f, s] of Object.entries(svgs)) fs.writeFileSync(path.join(out, f), s.trim() + '\n');
+
+// Variantes para tamaños chicos: trazo más grueso para que no se pierda.
+const variants = {
+  app: (s) => iconSvg({ sw: s <= 24 ? 12 : s <= 48 ? 10 : 9 }),
+  trayIdle: (s) => iconSvg({ tile: false, ring: PAL.white, lamp: PAL.idle, sw: s <= 24 ? 13 : 11 }),
+  trayRec: (s) => iconSvg({ tile: false, ring: PAL.white, lamp: PAL.rec, sw: s <= 24 ? 13 : 11 }),
+};
+
+function ico(pngs) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = 6 + 16 * pngs.length;
+  const entries = pngs.map(({ size, buf }) => {
+    const e = Buffer.alloc(16);
+    e[0] = size >= 256 ? 0 : size;
+    e[1] = size >= 256 ? 0 : size;
+    e.writeUInt16LE(1, 4);
+    e.writeUInt16LE(32, 6);
+    e.writeUInt32LE(buf.length, 8);
+    e.writeUInt32LE(offset, 12);
+    offset += buf.length;
+    return e;
+  });
+  return Buffer.concat([header, ...entries, ...pngs.map((p) => p.buf)]);
+}
+
+async function rasterize(win, svg, w, h = w) {
+  const url = 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+  const b64 = await win.webContents.executeJavaScript(`new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = ${w}; c.height = ${h};
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, ${w}, ${h});
+      res(c.toDataURL('image/png').split(',')[1]);
+    };
+    img.onerror = () => rej(new Error('svg'));
+    img.src = ${JSON.stringify(url)};
+  })`);
+  return Buffer.from(b64, 'base64');
+}
+
+const { app, BrowserWindow } = require('electron');
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({ show: false, webPreferences: { offscreen: true } });
+  await win.loadURL('about:blank');
+  const pngs = async (fn, sizes) => Promise.all(sizes.map(async (s) => ({ size: s, buf: await rasterize(win, fn(s), s) })));
+
+  fs.writeFileSync(path.join(out, 'icon.ico'), ico(await pngs(variants.app, [16, 24, 32, 48, 64, 128, 256])));
+  fs.writeFileSync(path.join(out, 'icon.png'), await rasterize(win, variants.app(256), 256));
+  fs.writeFileSync(path.join(out, 'tray-idle.ico'), ico(await pngs(variants.trayIdle, [16, 20, 24, 32, 40, 48])));
+  fs.writeFileSync(path.join(out, 'tray-rec.ico'), ico(await pngs(variants.trayRec, [16, 20, 24, 32, 40, 48])));
+
+  // Vista previa opcional: ICON_PREVIEW=<carpeta>
+  const prev = process.env.ICON_PREVIEW;
+  if (prev) {
+    fs.mkdirSync(prev, { recursive: true });
+    fs.writeFileSync(path.join(prev, 'logo.png'), await rasterize(win, logoSvg(), 1800, 360));
+    fs.writeFileSync(path.join(prev, 'mark.png'), await rasterize(win, markOnlySvg(), 1002, 516));
+    for (const s of [256, 48, 32, 24, 16]) fs.writeFileSync(path.join(prev, `app-${s}.png`), await rasterize(win, variants.app(s), s));
+    for (const s of [32, 16]) {
+      fs.writeFileSync(path.join(prev, `tray-idle-${s}.png`), await rasterize(win, variants.trayIdle(s), s));
+      fs.writeFileSync(path.join(prev, `tray-rec-${s}.png`), await rasterize(win, variants.trayRec(s), s));
+    }
+  }
+  console.log('Logo e íconos listos en assets/');
+  app.quit();
+});

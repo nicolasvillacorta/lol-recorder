@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 334 172" role="img" aria-label="LoL Recorder">
+  <g transform="translate(0 0) scale(1)">
+    <defs>
+      <linearGradient id="m-a" x1="10" y1="0" x2="229" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#CCFF00"/><stop offset="1" stop-color="#00FFCC"/>
+      </linearGradient>
+      <linearGradient id="m-b" x1="229" y1="26" x2="317" y2="164" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#00FFCC"/><stop offset="1" stop-color="#006B5A"/>
+      </linearGradient>
+      <mask id="m-k" maskUnits="userSpaceOnUse" x="-20" y="-20" width="380" height="220">
+        <rect x="-20" y="-20" width="380" height="220" fill="#fff"/>
+        <circle cx="209.48" cy="37.15" r="14.5" fill="#000"/>
+      </mask>
+    </defs>
+    <g fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M229 26 H265 V128 H317 V164 H229 Z" stroke="url(#m-b)"/>
+      <path d="M88.38 128 H46 V26 H10 V164 H153 A76 76 0 1 0 88.38 128" stroke="url(#m-a)" mask="url(#m-k)"/>
+      <path d="M135.0504 59 L184.9304 88 L135.0504 117 Z" stroke="url(#m-a)"/>
+    </g>
+    <circle cx="209.48" cy="37.15" r="8.5" fill="#FF3B30"/>
+  </g>
+</svg>
