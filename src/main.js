@@ -8,6 +8,7 @@ const { Recorder, finalizeVideo } = require('./recorder');
 const { buildMeta } = require('./meta');
 const { ffmpegBin } = require('./ffmpeg');
 const updater = require('./updater');
+const { t, lang } = require('./lang');
 
 // Identidad propia en Windows (AppUserModelID): la app instalada usa el appId de
 // package.json, el mismo que lleva su acceso directo. En desarrollo (electron.exe) usa
@@ -192,7 +193,7 @@ async function endSession() {
     await finalizeVideo(ffmpegBin(s), sess.part, a ? a.file : sess.base + '.audio.webm', offset, sess.base + '.mp4');
     fs.writeFileSync(sess.base + '.json', JSON.stringify(meta, null, 2));
   } catch (e) {
-    lastError = 'Error al guardar la grabación: ' + e.message;
+    lastError = t('err.save', { msg: e.message });
   } finally {
     finalizing = false;
     pushStatus();
@@ -219,7 +220,7 @@ watcher.on('gameEnd', () => {
 });
 
 recorder.on('unexpectedExit', (code) => {
-  lastError = `ffmpeg se detuvo inesperadamente (código ${code})`;
+  lastError = t('err.ffmpegStopped', { code });
   if (session) endSession();
 });
 
@@ -301,12 +302,14 @@ ipcMain.handle('update:get', () => updater.getUpdateState());
 // No se instala en medio de una grabación: se cortaría el video
 ipcMain.handle('update:install', () => (session || finalizing ? false : updater.installUpdate()));
 ipcMain.handle('settings:get', () => settings.load());
+ipcMain.handle('app:lang', () => lang());
 ipcMain.handle('settings:save', (_e, patch) => {
   const before = settings.load();
   const after = settings.save(patch);
   if (before.ffmpegPath !== after.ffmpegPath || before.encoder !== after.encoder) recorder.resetEncoder();
   if (before.outputDir !== after.outputDir) send('library-changed');
   if (before.startWithWindows !== after.startWithWindows) applyStartWithWindows(after.startWithWindows);
+  if (before.language !== after.language) updateTray(getStatus()); // menú de la bandeja en el idioma nuevo
   return after;
 });
 ipcMain.handle('settings:choose-folder', async () => {
@@ -348,7 +351,7 @@ function createWindow() {
     win.hide();
     if (!trayHintShown) {
       trayHintShown = true;
-      notify('LoL Recorder sigue abierto', 'Va a grabar tu próxima partida. Lo encontrás en la bandeja, junto al reloj.');
+      notify(t('notify.stillOpen'), t('notify.stillOpenBody'));
     }
   });
   // La ventana de audio está oculta: cerrar la principal de verdad cierra la app (guardando si está grabando).
@@ -383,10 +386,10 @@ let trayKey = '';
 let trayState = 'idle';
 
 function trayLabel(s) {
-  if (s.state === 'starting') return 'Iniciando grabación…';
-  if (s.state === 'saving') return 'Guardando grabación…';
-  if (s.state === 'recording') return s.manual ? 'Grabando pantalla' : `Grabando${s.champion ? ' · ' + s.champion : ' partida'}`;
-  return 'Esperando partida';
+  if (s.state === 'starting') return t('status.starting');
+  if (s.state === 'saving') return t('status.saving');
+  if (s.state === 'recording') return s.manual ? t('tray.recScreen') : s.champion ? t('tray.recGame', { champion: s.champion }) : t('tray.recGameNoChamp');
+  return t('tray.waiting');
 }
 
 function updateTray(s) {
@@ -394,16 +397,16 @@ function updateTray(s) {
   const hidden = !win || !win.isVisible();
   // Avisos solo cuando la ventana está escondida: ahí no hay otra forma de enterarse
   if (hidden && s.state !== trayState) {
-    if (s.state === 'recording' && !s.manual) notify(trayLabel(s), 'La partida se guarda sola cuando cierres el juego.');
+    if (s.state === 'recording' && !s.manual) notify(trayLabel(s), t('notify.recStartedBody'));
     if (trayState === 'saving' && s.state === 'idle') {
-      if (s.error) notify('No se pudo guardar la grabación', s.error);
-      else notify('Partida guardada', 'Abrí LoL Recorder para verla con sus eventos.');
+      if (s.error) notify(t('notify.saveFailed'), s.error);
+      else notify(t('notify.saved'), t('notify.savedBody'));
     }
   }
   trayState = s.state;
 
   const busy = s.state === 'recording' || s.state === 'starting';
-  const key = [s.state, s.manual, s.champion].join('|');
+  const key = [s.state, s.manual, s.champion, t('tray.open')].join('|'); // incluye el idioma
   if (key === trayKey) return; // el menú solo se rearma cuando algo cambia
   trayKey = key;
   tray.setImage(busy ? TRAY_REC : TRAY_IDLE);
@@ -412,12 +415,12 @@ function updateTray(s) {
     Menu.buildFromTemplate([
       { label: trayLabel(s), enabled: false },
       { type: 'separator' },
-      { label: 'Abrir LoL Recorder', click: showWindow },
+      { label: t('tray.open'), click: showWindow },
       s.manual && busy
-        ? { label: 'Detener grabación', click: () => endSession() }
-        : { label: 'Grabar ahora', enabled: s.state === 'idle', click: () => startSession({ manual: true }) },
+        ? { label: t('tray.stop'), click: () => endSession() }
+        : { label: t('btn.recordNow'), enabled: s.state === 'idle', click: () => startSession({ manual: true }) },
       { type: 'separator' },
-      { label: 'Salir', click: quitApp },
+      { label: t('tray.quit'), click: quitApp },
     ])
   );
 }

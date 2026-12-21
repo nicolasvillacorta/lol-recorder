@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULTS = {
+  language: 'auto', // auto (el de Windows) | es | en
   outputDir: path.join(app.getPath('videos'), 'LoL Recorder'),
   fps: 30,
   height: 1080, // 0 = resolución nativa del monitor

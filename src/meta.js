@@ -1,11 +1,9 @@
 // Convierte los datos de la Live Client API en la ficha de la partida
 // (campeón, KDA, resultado y eventos con su segundo dentro del video).
 
-const MULTI = { 2: 'Doble asesinato', 3: 'Triple asesinato', 4: 'Cuádruple asesinato', 5: '¡Pentakill!' };
-const DRAGON = {
-  Fire: 'Infernal', Water: 'Oceánico', Earth: 'de Montaña', Air: 'de Nubes',
-  Hextech: 'Hextech', Chemtech: 'Quimtech', Elder: 'Ancestral',
-};
+// Cada evento guarda su clave de texto (i18n) para mostrarse en el idioma elegido, y además
+// la etiqueta en español (label) para versiones viejas de la app.
+const { eventLabel } = require('./i18n');
 
 function variants(p) {
   const out = new Set();
@@ -36,7 +34,7 @@ function buildMeta(sess, durationSec) {
     events: [],
   };
   const d = sess.lastData;
-  if (!d) return { ...meta, champion: 'Grabación manual' };
+  if (!d) return { ...meta, champion: 'Grabación manual' }; // la ventana lo muestra traducido
 
   const me = variants(d.activePlayer);
   const players = d.allPlayers || [];
@@ -50,55 +48,49 @@ function buildMeta(sess, durationSec) {
     const t = teamOf.get(n) ?? teamOf.get(baseName(n));
     return t ? t === myTeam : null;
   };
-  const tag = (a) => (a === true ? ' (aliado)' : a === false ? ' (enemigo)' : '');
+  const side = (a) => (a === true ? 'ally' : a === false ? 'enemy' : undefined);
 
   const off = Number.isFinite(sess.offset) ? sess.offset : 0;
   const events = [];
   let result = null;
-  const push = (e, type, label, extra = {}) =>
-    events.push({ t: Math.max(0, +(e.EventTime + off).toFixed(2)), gameTime: e.EventTime, type, label, ...extra });
+  const push = (e, type, i18n, extra = {}) =>
+    events.push({ t: Math.max(0, +(e.EventTime + off).toFixed(2)), gameTime: e.EventTime, type, label: eventLabel('es', { i18n }), i18n, ...extra });
 
   for (const e of (d.events && d.events.Events) || []) {
     switch (e.EventName) {
       case 'ChampionKill':
-        if (isMe(e.KillerName)) push(e, 'kill', `Mataste a ${baseName(e.VictimName)}`);
-        else if (isMe(e.VictimName)) push(e, 'death', `Te mató ${baseName(e.KillerName)}`);
+        if (isMe(e.KillerName)) push(e, 'kill', { k: 'ev.kill', p: { name: baseName(e.VictimName) } });
+        else if (isMe(e.VictimName)) push(e, 'death', { k: 'ev.death', p: { name: baseName(e.KillerName) } });
         else if ((e.Assisters || []).some(isMe))
-          push(e, 'assist', `Asistencia: ${baseName(e.KillerName)} → ${baseName(e.VictimName)}`);
+          push(e, 'assist', { k: 'ev.assist', p: { killer: baseName(e.KillerName), victim: baseName(e.VictimName) } });
         break;
       case 'Multikill':
-        if (isMe(e.KillerName)) push(e, 'highlight', MULTI[e.KillStreak] || `Multikill x${e.KillStreak}`);
+        if (isMe(e.KillerName)) push(e, 'highlight', e.KillStreak >= 2 && e.KillStreak <= 5 ? { k: 'ev.multi' + e.KillStreak } : { k: 'ev.multiN', p: { n: e.KillStreak } });
         break;
       case 'FirstBlood':
-        if (isMe(e.Recipient)) push(e, 'highlight', '¡Primera sangre!');
+        if (isMe(e.Recipient)) push(e, 'highlight', { k: 'ev.firstBlood' });
         break;
       case 'Ace':
-        push(e, 'highlight', e.AcingTeam === myTeam ? '¡Ace de tu equipo!' : 'Ace del enemigo', { ally: e.AcingTeam === myTeam });
+        push(e, 'highlight', { k: e.AcingTeam === myTeam ? 'ev.aceAlly' : 'ev.aceEnemy' }, { ally: e.AcingTeam === myTeam });
         break;
       case 'DragonKill':
       case 'HeraldKill':
       case 'BaronKill':
       case 'HordeKill':
       case 'AtakhanKill': {
-        const names = {
-          DragonKill: `Dragón ${DRAGON[e.DragonType] || e.DragonType || ''}`.trim(),
-          HeraldKill: 'Heraldo de la Grieta',
-          BaronKill: 'Barón Nashor',
-          HordeKill: 'Larvas del Vacío',
-          AtakhanKill: 'Atakhan',
-        };
+        const keys = { DragonKill: 'ev.dragon', HeraldKill: 'ev.herald', BaronKill: 'ev.baron', HordeKill: 'ev.horde', AtakhanKill: 'ev.atakhan' };
         const a = allyOf(e.KillerName);
-        const mine = isMe(e.KillerName) ? ' — ¡vos!' : '';
-        push(e, 'objective', names[e.EventName] + tag(a) + mine, { ally: a });
+        const i18n = { k: keys[e.EventName], side: side(a), mine: isMe(e.KillerName) || undefined };
+        if (e.EventName === 'DragonKill' && e.DragonType) i18n.p = { dragon: e.DragonType };
+        push(e, 'objective', i18n, { ally: a });
         break;
       }
       case 'TurretKilled':
       case 'InhibKilled': {
-        const what = e.EventName === 'TurretKilled' ? 'Torre' : 'Inhibidor';
+        const what = e.EventName === 'TurretKilled' ? 'turret' : 'inhib';
         const st = structureTeam(e.TurretKilled || e.InhibKilled);
         const a = st && myTeam ? st !== myTeam : null;
-        const label = a === true ? `${what} destruida` : a === false ? `${what} perdida` : `${what} destruida`;
-        push(e, 'structure', label + (isMe(e.KillerName) ? ' — ¡vos!' : ''), { ally: a });
+        push(e, 'structure', { k: `ev.${what}${a === false ? 'Lost' : 'Down'}`, mine: isMe(e.KillerName) || undefined }, { ally: a });
         break;
       }
       case 'GameEnd':

@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('api', {
   getUpdate: () => ipcRenderer.invoke('update:get'),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, u) => cb(u)),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  getLang: () => ipcRenderer.invoke('app:lang'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (patch) => ipcRenderer.invoke('settings:save', patch),
   chooseFolder: () => ipcRenderer.invoke('settings:choose-folder'),

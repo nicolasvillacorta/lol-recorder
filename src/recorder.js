@@ -4,6 +4,7 @@ const { spawn, execFile } = require('child_process');
 const EventEmitter = require('events');
 const fs = require('fs');
 const { ffmpegBin } = require('./ffmpeg');
+const { t } = require('./lang');
 
 const QUALITY = { alta: 20, media: 24, baja: 28 };
 const ENCODERS = ['h264_nvenc', 'h264_amf', 'h264_qsv', 'libx264'];
@@ -84,7 +85,7 @@ class Recorder extends EventEmitter {
   }
 
   async start(out, s) {
-    if (this.proc) throw new Error('Ya hay una grabación en curso');
+    if (this.proc) throw new Error(t('err.busy'));
     const bin = ffmpegBin(s);
     if (!this.encoder || this.encoderFor !== bin) {
       this.encoder = s.encoder && s.encoder !== 'auto' ? s.encoder : await detectEncoder(bin);
@@ -92,7 +93,7 @@ class Recorder extends EventEmitter {
     }
     if (!this.encoder) {
       this.encoderFor = null;
-      throw new Error('No se encontró ffmpeg. Instalalo (winget install Gyan.FFmpeg) o indicá la ruta en Ajustes.');
+      throw new Error(t('err.noFfmpeg'));
     }
     const methods = s.captureMethod === 'gdigrab' ? ['gdigrab'] : ['ddagrab', 'gdigrab'];
     let lastErr;
@@ -136,7 +137,7 @@ class Recorder extends EventEmitter {
         if (!settled) {
           settled = true;
           clearTimeout(timer);
-          reject(e.code === 'ENOENT' ? new Error('No se encontró ffmpeg') : e);
+          reject(e.code === 'ENOENT' ? new Error(t('err.noFfmpeg')) : e);
         }
       });
       p.on('exit', (code) => {
@@ -144,7 +145,7 @@ class Recorder extends EventEmitter {
           settled = true;
           clearTimeout(timer);
           const tail = log.trim().split(/\r?\n/).slice(-3).join(' | ');
-          reject(new Error(`ffmpeg terminó (código ${code}): ${tail}`));
+          reject(new Error(t('err.ffmpegExit', { code, tail })));
         } else if (this.proc === p) {
           this.proc = null;
           this.emit('unexpectedExit', code, log);

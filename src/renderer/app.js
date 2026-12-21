@@ -1,19 +1,50 @@
 // `api` lo expone preload.js como global (window.api)
 const $ = (s) => document.querySelector(s);
 
+// ---------- idioma ----------
+// i18n.js (cargado antes que este archivo) deja los textos en window.I18N
+let LANG = 'es';
+const tr = (key, vars) => I18N.translate(LANG, key, vars);
+
+// Pone los textos fijos del HTML en el idioma actual
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = tr(el.dataset.i18n, el.dataset.i18nN ? { n: el.dataset.i18nN } : undefined);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = tr(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-attr]').forEach((el) => {
+    for (const pair of el.dataset.i18nAttr.split(';')) {
+      const [attr, key] = pair.split(':');
+      el.setAttribute(attr, tr(key));
+    }
+  });
+}
+
 const TYPES = {
-  kill: { label: 'Asesinatos', color: 'var(--kill)' },
-  death: { label: 'Muertes', color: 'var(--death)' },
-  assist: { label: 'Asistencias', color: 'var(--assist)' },
-  highlight: { label: 'Destacados', color: 'var(--highlight)' },
-  objective: { label: 'Objetivos', color: 'var(--objective)' },
-  structure: { label: 'Estructuras', color: 'var(--structure)' },
+  kill: { key: 'type.kill', color: 'var(--kill)' },
+  death: { key: 'type.death', color: 'var(--death)' },
+  assist: { key: 'type.assist', color: 'var(--assist)' },
+  highlight: { key: 'type.highlight', color: 'var(--highlight)' },
+  objective: { key: 'type.objective', color: 'var(--objective)' },
+  structure: { key: 'type.structure', color: 'var(--structure)' },
 };
-const MODES = {
-  CLASSIC: 'Grieta del Invocador', ARAM: 'ARAM', CHERRY: 'Arena', URF: 'URF', ARURF: 'ARURF',
-  ONEFORALL: 'Uno para todos', NEXUSBLITZ: 'Nexus Blitz', ULTBOOK: 'Libro de definitivas',
-  PRACTICETOOL: 'Herramienta de práctica', TUTORIAL: 'Tutorial', SWIFTPLAY: 'Partida rápida', STRAWBERRY: 'Enjambre',
-};
+// Modos con el mismo nombre en los dos idiomas; los demás están en i18n.js (mode.X)
+const MODES = { ARAM: 'ARAM', CHERRY: 'Arena', URF: 'URF', ARURF: 'ARURF', NEXUSBLITZ: 'Nexus Blitz', TUTORIAL: 'Tutorial' };
+function modeName(code) {
+  if (!code) return '';
+  const key = 'mode.' + code;
+  const s = tr(key);
+  return s !== key ? s : MODES[code] || code;
+}
+// Nombre a mostrar: las grabaciones manuales y recuperadas guardan un texto en español
+function displayName(r) {
+  if (r.recovered) return tr('rec.recovered');
+  if (r.manual) return tr('rec.manual');
+  if (!r.champion || r.champion === 'Desconocido') return tr('rec.unknown');
+  return r.champion;
+}
+const evLabel = (e) => I18N.eventLabel(LANG, e);
 
 let recordings = [];
 let current = null;
@@ -22,7 +53,6 @@ let ddVersion = null;
 const active = new Set(Object.keys(TYPES));
 
 const video = $('#video');
-const EMPTY_HTML = $('#empty').innerHTML;
 
 // ---------- utilidades ----------
 function esc(s) {
@@ -36,15 +66,15 @@ function fmt(sec) {
 }
 function fmtDate(iso) {
   const d = new Date(iso);
-  return d.toLocaleDateString('es', { day: '2-digit', month: 'short' }) + ' · ' + d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(LANG, { day: '2-digit', month: 'short' }) + ' · ' + d.toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit' });
 }
 function fmtSize(b) {
   return b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB';
 }
 function resultBadge(r) {
-  if (r.manual || r.recovered) return `<span class="badge manual">${r.recovered ? 'Recuperada' : 'Manual'}</span>`;
-  if (r.result === 'Win') return '<span class="badge win">Victoria</span>';
-  if (r.result === 'Lose') return '<span class="badge lose">Derrota</span>';
+  if (r.manual || r.recovered) return `<span class="badge manual">${tr(r.recovered ? 'res.recovered' : 'res.manual')}</span>`;
+  if (r.result === 'Win') return `<span class="badge win">${tr('res.win')}</span>`;
+  if (r.result === 'Lose') return `<span class="badge lose">${tr('res.lose')}</span>`;
   return '';
 }
 const SCREEN_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
@@ -75,7 +105,7 @@ const ICONS = {
   manual: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
 };
 const groupOf = (r) => (r.manual || r.recovered ? 'manual' : r.gameMode || 'other');
-const groupLabel = (g) => (g === 'all' ? 'Todas' : g === 'manual' ? 'Manuales' : g === 'other' ? 'Otros' : MODES[g] || g);
+const groupLabel = (g) => (g === 'all' ? tr('group.all') : g === 'manual' ? tr('group.manual') : g === 'other' ? tr('group.other') : modeName(g));
 
 async function loadLibrary() {
   try {
@@ -87,11 +117,11 @@ async function loadLibrary() {
     renderList();
     $('#lib-count').textContent = '';
     if (current) closePlayer();
-    $('#empty').innerHTML = `<h3>No se pudieron leer las grabaciones</h3><p>${esc(err && err.message ? err.message : err)}</p><p class="muted">Revisá la carpeta en <b>Ajustes</b> o tocá <b>Abrir carpeta</b>.</p>`;
+    $('#empty').innerHTML = `<h3>${tr('lib.readError')}</h3><p>${esc(err && err.message ? err.message : err)}</p><p class="muted">${tr('lib.readErrorHint')}</p>`;
     $('#empty').hidden = false;
     return;
   }
-  $('#empty').innerHTML = EMPTY_HTML;
+  renderEmpty();
   if (modeFilter !== 'all' && !recordings.some((r) => groupOf(r) === modeFilter)) modeFilter = 'all';
   renderModes();
   renderList();
@@ -126,30 +156,30 @@ function filtered() {
   return recordings.filter((r) =>
     (modeFilter === 'all' || groupOf(r) === modeFilter) &&
     (!resultFilter || r.result === resultFilter) &&
-    (!q || String(r.champion || '').toLowerCase().includes(q)));
+    (!q || displayName(r).toLowerCase().includes(q)));
 }
 
 function resultCell(r) {
-  if (r.manual || r.recovered) return `<span class="res other">${r.recovered ? 'Recuperada' : 'Manual'}</span>`;
-  if (r.result === 'Win') return '<span class="res win">Victoria</span>';
-  if (r.result === 'Lose') return '<span class="res lose">Derrota</span>';
-  return '<span class="res other">Sin resultado</span>';
+  if (r.manual || r.recovered) return `<span class="res other">${tr(r.recovered ? 'res.recovered' : 'res.manual')}</span>`;
+  if (r.result === 'Win') return `<span class="res win">${tr('res.win')}</span>`;
+  if (r.result === 'Lose') return `<span class="res lose">${tr('res.lose')}</span>`;
+  return `<span class="res other">${tr('res.none')}</span>`;
 }
 
 function renderList() {
   const focusedId = document.activeElement && document.activeElement.closest('#list .row-open')?.dataset.id;
   const rows = filtered();
-  $('#lib-count').textContent = recordings.length ? (rows.length === recordings.length ? `${rows.length} ${rows.length === 1 ? "partida" : "partidas"}` : `${rows.length} de ${recordings.length}`) : '';
+  $('#lib-count').textContent = recordings.length ? (rows.length === recordings.length ? tr(rows.length === 1 ? 'lib.count1' : 'lib.countN', { n: rows.length }) : tr('lib.countOf', { n: rows.length, total: recordings.length })) : '';
   $('#no-match').hidden = !(recordings.length && !rows.length);
   $('#list').innerHTML = rows
     .map((r) => {
       const isCurrent = current && current.id === r.id;
       const plain = r.manual || r.recovered;
       return `<tr class="${isCurrent ? 'active' : ''}">
-        <td><button type="button" class="row-open" data-id="${esc(r.id)}"${isCurrent ? ' aria-current="true"' : ''}><span class="champ-icon">${iconHtml(r)}</span>${esc(r.champion)}</button></td>
+        <td><button type="button" class="row-open" data-id="${esc(r.id)}"${isCurrent ? ' aria-current="true"' : ''}><span class="champ-icon">${iconHtml(r)}</span>${esc(displayName(r))}</button></td>
         <td>${resultCell(r)}</td>
         <td class="num">${plain ? '' : `${r.kills}/${r.deaths}/${r.assists}`}</td>
-        <td>${plain ? '' : esc(MODES[r.gameMode] || r.gameMode || '')}</td>
+        <td>${plain ? '' : esc(modeName(r.gameMode))}</td>
         <td class="num">${fmt(r.duration)}</td>
         <td class="num">${fmtDate(r.createdAt)}</td>
         <td class="num">${fmtSize(r.size)}</td>
@@ -192,14 +222,14 @@ function select(id, autoplay) {
   current = r;
   $('#empty').hidden = true;
   $('#player').hidden = false;
-  $('#p-title').innerHTML = `${esc(r.champion)} ${resultBadge(r)}`;
+  $('#p-title').innerHTML = `${esc(displayName(r))} ${resultBadge(r)}`;
   const parts = [];
   if (!r.manual && !r.recovered) {
     parts.push(`${r.kills}/${r.deaths}/${r.assists} KDA`, `${r.cs} CS`);
-    if (r.gameMode) parts.push(MODES[r.gameMode] || r.gameMode);
+    if (r.gameMode) parts.push(modeName(r.gameMode));
   }
   parts.push(fmtDate(r.createdAt), fmt(r.duration));
-  if (r.hasAudio === false) parts.push('sin audio');
+  if (r.hasAudio === false) parts.push(tr('player.noAudio'));
   $('#p-sub').textContent = parts.join(' · ');
   video.src = r.videoUrl;
   video.playbackRate = Number($('#speeds .on').dataset.speed);
@@ -225,7 +255,7 @@ function renderFilters() {
   for (const e of current.events) counts[e.type] = (counts[e.type] || 0) + 1;
   $('#filters').innerHTML = Object.entries(TYPES)
     .filter(([k]) => counts[k])
-    .map(([k, t]) => `<button type="button" class="chip ${active.has(k) ? 'on' : ''}" data-type="${k}" aria-pressed="${active.has(k)}"><span class="sw" style="background:${t.color}"></span>${t.label} ${counts[k]}</button>`)
+    .map(([k, t]) => `<button type="button" class="chip ${active.has(k) ? 'on' : ''}" data-type="${k}" aria-pressed="${active.has(k)}"><span class="sw" style="background:${t.color}"></span>${tr(t.key)} ${counts[k]}</button>`)
     .join('');
 }
 
@@ -261,11 +291,11 @@ function renderEvents() {
   const dur = duration();
   renderScale(dur);
   $('#tl-markers').innerHTML = dur
-    ? evs.map((e, i) => `<div class="marker" data-i="${i}" title="${fmt(e.t)} — ${esc(e.label)}" style="left:${(e.t / dur) * 100}%;background:${TYPES[e.type].color}"></div>`).join('')
+    ? evs.map((e, i) => `<div class="marker" data-i="${i}" title="${fmt(e.t)} — ${esc(evLabel(e))}" style="left:${(e.t / dur) * 100}%;background:${TYPES[e.type].color}"></div>`).join('')
     : '';
   $('#event-list').innerHTML = evs.length
-    ? evs.map((e, i) => `<button class="ev" data-i="${i}"><span class="sw" style="background:${TYPES[e.type].color}"></span><span class="t">${fmt(e.t)}</span><span>${esc(e.label)}</span></button>`).join('')
-    : `<p class="muted">${current.manual || current.recovered ? 'Las grabaciones manuales no tienen eventos.' : 'No hay eventos para los filtros elegidos.'}</p>`;
+    ? evs.map((e, i) => `<button class="ev" data-i="${i}"><span class="sw" style="background:${TYPES[e.type].color}"></span><span class="t">${fmt(e.t)}</span><span>${esc(evLabel(e))}</span></button>`).join('')
+    : `<p class="muted">${tr(current.manual || current.recovered ? 'player.manualNoEvents' : 'player.noEvents')}</p>`;
   updateNow();
 }
 
@@ -324,7 +354,7 @@ $('#speeds').addEventListener('click', (e) => {
 $('#btn-show').onclick = () => current && api.showInFolder(current.id);
 $('#btn-delete').onclick = async () => {
   if (!current) return;
-  if (!confirm(`¿Mover a la Papelera la grabación de ${current.champion} (${fmtDate(current.createdAt)})?`)) return;
+  if (!confirm(tr('player.confirmDelete', { name: displayName(current), date: fmtDate(current.createdAt) }))) return;
   const id = current.id;
   closePlayer();
   await api.deleteRecording(id);
@@ -350,20 +380,20 @@ function renderStatus() {
   const el = $('#status');
   el.className = 'rec-card ' + status.state;
   document.body.dataset.rec = status.state; // la luz REC del logo lee este estado
-  let text = 'Esperando partida…';
-  if (status.state === 'starting') text = 'Iniciando grabación…';
-  else if (status.state === 'saving') text = 'Guardando grabación…';
+  let text = tr('status.waiting');
+  if (status.state === 'starting') text = tr('status.starting');
+  else if (status.state === 'saving') text = tr('status.saving');
   else if (status.state === 'recording') {
-    const elapsed = fmt((Date.now() - status.startedAt) / 1000);
-    text = status.manual ? `Grabando pantalla · ${elapsed}` : `Grabando${status.champion ? ' · ' + status.champion : ''} · ${elapsed}`;
+    const time = fmt((Date.now() - status.startedAt) / 1000);
+    text = status.manual ? tr('status.recScreen', { time }) : status.champion ? tr('status.recGame', { champion: status.champion, time }) : tr('status.recGameNoChamp', { time });
   }
   $('#status-text').textContent = text;
   const btn = $('#btn-manual');
   const recManual = status.manual && (status.state === 'recording' || status.state === 'starting');
-  btn.textContent = recManual ? 'Detener' : 'Grabar ahora';
+  btn.textContent = tr(recManual ? 'btn.stop' : 'btn.recordNow');
   btn.classList.toggle('rec', recManual);
   btn.disabled = (status.state !== 'idle' && !recManual) || status.state === 'starting';
-  btn.title = btn.disabled && !recManual ? 'Ya se está grabando una partida' : '';
+  btn.title = btn.disabled && !recManual ? tr('btn.busy') : '';
   const err = $('#error');
   err.hidden = !status.error;
   err.textContent = status.error || '';
@@ -375,7 +405,7 @@ $('#btn-manual').onclick = () => (status.manual ? api.stopManual() : api.startMa
 $('#btn-folder').onclick = () => api.openFolder();
 
 // ---------- ajustes ----------
-const FIELDS = ['outputDir', 'height', 'fps', 'quality', 'monitor', 'systemAudio', 'startWithWindows', 'closeToTray', 'micDeviceId', 'micVolume', 'encoder', 'captureMethod', 'ffmpegPath'];
+const FIELDS = ['language', 'outputDir', 'height', 'fps', 'quality', 'monitor', 'systemAudio', 'startWithWindows', 'closeToTray', 'micDeviceId', 'micVolume', 'encoder', 'captureMethod', 'ffmpegPath'];
 
 async function fillMics(selected) {
   const sel = $('#s-micDeviceId');
@@ -385,7 +415,7 @@ async function fillMics(selected) {
     tmp.getTracks().forEach((t) => t.stop());
   } catch { /* sin micrófono */ }
   const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
-  sel.innerHTML = '<option value="">Sin micrófono</option>' + devices.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Micrófono')}</option>`).join('');
+  sel.innerHTML = `<option value="">${esc(tr('set.noMic'))}</option>` + devices.map((d) => `<option value="${esc(d.deviceId)}">${esc(d.label || tr('set.micGeneric'))}</option>`).join('');
   sel.value = devices.some((d) => d.deviceId === selected) ? selected : '';
 }
 
@@ -396,7 +426,7 @@ $('#btn-settings').onclick = async () => {
     if (el.type === 'checkbox') el.checked = !!s[f];
     else if (f !== 'micDeviceId') el.value = String(s[f] ?? '');
   }
-  $('#s-info').textContent = status.encoder ? `Última grabación: ${status.encoder} · ${status.method}` : '';
+  $('#s-info').textContent = status.encoder ? tr('set.lastRec', { encoder: status.encoder, method: status.method }) : '';
   $('#settings').showModal();
   fillMics(s.micDeviceId);
 };
@@ -416,6 +446,7 @@ $('#settings').addEventListener('close', async () => {
   for (const f of ['height', 'fps', 'monitor', 'micVolume']) patch[f] = Number(patch[f]);
   patch.ffmpegPath = patch.ffmpegPath.trim();
   await api.saveSettings(patch);
+  await setLanguage();
   loadLibrary();
 });
 
@@ -428,26 +459,46 @@ function renderUpdate() {
   if (btn.hidden) return;
   const busy = status && (status.state === 'recording' || status.state === 'starting' || status.state === 'saving');
   btn.disabled = !!busy;
-  $('#update-text').textContent = `Actualizar a v${update.version}`;
+  $('#update-text').textContent = tr('update.button', { version: update.version });
   btn.title = busy
-    ? 'Se puede actualizar cuando termine la grabación'
-    : `Instala la versión ${update.version} y vuelve a abrir LoL Recorder (tenés la ${update.current})`;
+    ? tr('update.busy')
+    : tr('update.title', { version: update.version, current: update.current });
 }
 $('#btn-update').onclick = async () => {
-  $('#update-text').textContent = 'Instalando…';
+  $('#update-text').textContent = tr('update.installing');
   $('#btn-update').disabled = true;
   if (!(await api.installUpdate())) renderUpdate();
 };
 api.onUpdate((u) => { update = u; renderUpdate(); });
 api.getUpdate().then((u) => {
   update = u;
-  $('#app-version').textContent = `Versión ${u.current}`;
+  renderVersion();
   renderUpdate();
 });
+const renderVersion = () => { if (update.current) $('#app-version').textContent = tr('side.version', { version: update.current }); };
+
+// Vacío: se arma con el idioma actual (también vuelve después de un error de lectura)
+const EMPTY_HTML = $('#empty').innerHTML;
+function renderEmpty() {
+  $('#empty').innerHTML = EMPTY_HTML;
+  applyI18n();
+}
+
+// Idioma elegido en Ajustes ("auto" = el de Windows); al cambiarlo se redibuja todo
+async function setLanguage() {
+  LANG = await api.getLang();
+  applyI18n();
+  renderStatus();
+  renderUpdate();
+  renderVersion();
+  renderModes();
+  renderList();
+  if (current) select(current.id, false);
+}
 
 api.onLibraryChanged(loadLibrary);
 api.getStatus().then((s) => { status = s; renderStatus(); });
-loadLibrary();
+setLanguage().then(loadLibrary);
 fetch('https://ddragon.leagueoflegends.com/api/versions.json')
   .then((r) => r.json())
   .then((v) => { ddVersion = v[0]; renderList(); })
