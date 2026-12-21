@@ -1,6 +1,6 @@
 {
   "name": "lol-recorder",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Graba tus partidas de League of Legends y miralas con marcadores de eventos.",
   "main": "src/main.js",
   "scripts": {
