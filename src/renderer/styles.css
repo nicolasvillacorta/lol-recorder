@@ -146,6 +146,7 @@ body[data-rec="recording"] .brand-dot { background: var(--rec); animation: tally
   transition: background-color .12s var(--ease), color .12s var(--ease);
 }
 .side-link:hover { background: var(--panel); color: var(--text); }
+.app-version { margin: 8px 0 0; padding: 0 8px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .update-link { color: var(--accent); font-weight: 600; }
 .update-link:hover { color: var(--accent); }
 .update-link:disabled { opacity: .55; cursor: default; }

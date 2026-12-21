@@ -439,7 +439,11 @@ $('#btn-update').onclick = async () => {
   if (!(await api.installUpdate())) renderUpdate();
 };
 api.onUpdate((u) => { update = u; renderUpdate(); });
-api.getUpdate().then((u) => { update = u; renderUpdate(); });
+api.getUpdate().then((u) => {
+  update = u;
+  $('#app-version').textContent = `Versión ${u.current}`;
+  renderUpdate();
+});
 
 api.onLibraryChanged(loadLibrary);
 api.getStatus().then((s) => { status = s; renderStatus(); });
