@@ -20,9 +20,9 @@ Corre en segundo plano en Windows mientras el jugador usa el cliente de LoL. Gra
 
 ## Capabilities and Constraints
 - Solo Windows. Graba partidas jugadas (no espectador ni replays del cliente).
-- Gratis, descarga gratis, sin cuenta (confirmado). Repositorio privado: no se presenta como open source.
+- Gratis, descarga gratis, sin cuenta (confirmado). Código abierto bajo GPL-2.0 o posterior (repo público, como Warcraft Recorder); se puede tomar código de Warcraft Recorder (GPL-2.0). La monetización futura va por extras (plan Pro), no por cerrar el código.
 - Monetización futura: indefinida. No mostrar planes ni precios hasta que existan.
-- Descarga: el botón descarga el instalador `.exe` de LoL Recorder. El instalador todavía no existe; la URL queda como dato configurable.
+- Descarga: el botón descarga el instalador `.exe` de LoL Recorder. Apunta al instalador de la última release de GitHub (releases/latest/download/LoLRecorder-Setup.exe).
 - Recupera grabaciones si la app o la PC se cierran de golpe (MP4 fragmentado).
 - Grabación manual disponible ("Grabar ahora").
 

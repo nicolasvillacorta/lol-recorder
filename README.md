@@ -4,7 +4,15 @@
 
 App de escritorio (Windows) que graba solas tus partidas de League of Legends y te deja verlas con marcadores de asesinatos, muertes, asistencias, objetivos y estructuras.
 
+## Descarga
+
+Bajá el instalador de la [última versión](https://github.com/nicolasvillacorta/lol-recorder/releases/latest). La app se actualiza sola: cuando hay una versión nueva aparece **Actualizar** en la barra lateral.
+
+Windows puede mostrar "Windows protegió su PC" porque el instalador todavía no está firmado: tocá **Más información** y **Ejecutar de todas formas**.
+
 ## Uso
+
+Desde el código:
 
 ```powershell
 npm install
@@ -13,7 +21,7 @@ npm start
 
 Dejá la app abierta y jugá. Cuando termina la pantalla de carga empieza a grabar, y cuando cerrás la partida guarda el video. Las grabaciones quedan en `Videos\LoL Recorder` (se puede cambiar en Ajustes): cada partida es un `.mp4` más un `.json` con la ficha y los eventos.
 
-Requisito: **ffmpeg** en el PATH (`winget install Gyan.FFmpeg`) o su ruta configurada en Ajustes.
+Requisito para correrla desde el código: **ffmpeg** en el PATH (`winget install Gyan.FFmpeg`) o su ruta configurada en Ajustes. La app instalada ya trae ffmpeg.
 
 ## Cómo funciona
 
@@ -34,3 +42,17 @@ $env:LOLREC_SELFTEST='1'; $env:LOLREC_OUTDIR="$env:TEMP\lolrec-test"; npm start
 ```
 
 Graba 6 s de pantalla en esa carpeta, guarda la grabación y se cierra.
+
+## Publicar una versión
+
+```powershell
+npm run release
+```
+
+Con todo commiteado en `main`: sube la versión (`0.1.2` → `0.1.3`; `npm run release -- minor` para `0.2.0`), arma el instalador con ffmpeg adentro, lo publica en GitHub Releases y hace commit, tag y push. Las apps instaladas la encuentran en los próximos minutos. Necesita `gh` con sesión iniciada. Para armar el instalador sin publicar: `npm run dist`.
+
+## Licencia
+
+[GPL-2.0 o posterior](LICENSE). El instalador incluye [FFmpeg](https://ffmpeg.org) como programa aparte, con su propia licencia GPL.
+
+LoL Recorder no está respaldado por Riot Games y no refleja los puntos de vista ni las opiniones de Riot Games ni de nadie oficialmente involucrado en la producción o gestión de las propiedades de Riot Games. Riot Games y todas las propiedades asociadas son marcas comerciales o marcas registradas de Riot Games, Inc.

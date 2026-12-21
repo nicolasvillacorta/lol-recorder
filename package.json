@@ -1,17 +1,77 @@
 {
   "name": "lol-recorder",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Graba tus partidas de League of Legends y miralas con marcadores de eventos.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "icon": "node scripts/make-icon.js",
     "shortcut": "electron scripts/shortcut.js",
-    "icons": "electron scripts/make-icon.js"
+    "icons": "electron scripts/make-icon.js",
+    "dist": "node scripts/prepare-ffmpeg.js && electron-builder --win nsis",
+    "release": "node scripts/release.js"
   },
   "type": "commonjs",
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
-  "private": true
+  "private": true,
+  "productName": "LoL Recorder",
+  "author": "LoL Recorder",
+  "build": {
+    "appId": "com.lolrecorder.app",
+    "productName": "LoL Recorder",
+    "copyright": "© 2026 LoL Recorder",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/ffmpeg",
+        "to": "ffmpeg"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.ico",
+      "executableName": "LoLRecorder"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LoL Recorder",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "uninstallDisplayName": "LoL Recorder",
+      "artifactName": "LoLRecorder-Setup.exe",
+      "runAfterFinish": true,
+      "guid": "fef93404-47a6-5c1d-8295-85cba1a4c798"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "nicolasvillacorta",
+        "repo": "lol-recorder",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "license": "GPL-2.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nicolasvillacorta/lol-recorder.git"
+  }
 }

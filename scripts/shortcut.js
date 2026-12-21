@@ -1,4 +1,5 @@
-// Crea los accesos directos de LoL Recorder en el Escritorio y en el menú Inicio,
+// Solo para desarrollo: la app instalada ya trae sus accesos directos.
+// Crea los accesos directos de LoL Recorder (dev) en el Escritorio y en el menú Inicio,
 // con nuestro ícono y el mismo AppUserModelID que usa la app (src/main.js).
 // Se corre con Electron porque shell.writeShortcutLink sabe grabar ese ID:
 //   npm run shortcut
@@ -6,7 +7,7 @@ const { app, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-const APP_ID = 'LoLRecorder.App';
+const APP_ID = 'com.lolrecorder.app.dev'; // ID de desarrollo, distinto del de la app instalada
 const root = path.resolve(__dirname, '..');
 const icon = path.join(root, 'assets', 'icon.ico');
 
@@ -27,8 +28,8 @@ app.whenReady().then(() => {
     appUserModelId: APP_ID,
   };
   const places = [
-    path.join(app.getPath('desktop'), 'LoL Recorder.lnk'),
-    path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'LoL Recorder.lnk'),
+    path.join(app.getPath('desktop'), 'LoL Recorder (dev).lnk'),
+    path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'LoL Recorder (dev).lnk'),
   ];
   let ok = true;
   for (const file of places) {

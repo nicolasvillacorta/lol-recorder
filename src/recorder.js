@@ -3,6 +3,7 @@
 const { spawn, execFile } = require('child_process');
 const EventEmitter = require('events');
 const fs = require('fs');
+const { ffmpegBin } = require('./ffmpeg');
 
 const QUALITY = { alta: 20, media: 24, baja: 28 };
 const ENCODERS = ['h264_nvenc', 'h264_amf', 'h264_qsv', 'libx264'];
@@ -84,7 +85,7 @@ class Recorder extends EventEmitter {
 
   async start(out, s) {
     if (this.proc) throw new Error('Ya hay una grabación en curso');
-    const bin = s.ffmpegPath || 'ffmpeg';
+    const bin = ffmpegBin(s);
     if (!this.encoder || this.encoderFor !== bin) {
       this.encoder = s.encoder && s.encoder !== 'auto' ? s.encoder : await detectEncoder(bin);
       this.encoderFor = bin;

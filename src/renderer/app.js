@@ -368,7 +368,7 @@ function renderStatus() {
   err.hidden = !status.error;
   err.textContent = status.error || '';
 }
-api.onStatus((s) => { status = s; renderStatus(); });
+api.onStatus((s) => { status = s; renderStatus(); renderUpdate(); });
 setInterval(() => status.state === 'recording' && renderStatus(), 1000);
 
 $('#btn-manual').onclick = () => (status.manual ? api.stopManual() : api.startManual());
@@ -420,6 +420,27 @@ $('#settings').addEventListener('close', async () => {
 });
 
 // ---------- inicio ----------
+// ---------- actualizaciones ----------
+let update = { state: 'idle' };
+function renderUpdate() {
+  const btn = $('#btn-update');
+  btn.hidden = update.state !== 'ready';
+  if (btn.hidden) return;
+  const busy = status && (status.state === 'recording' || status.state === 'starting' || status.state === 'saving');
+  btn.disabled = !!busy;
+  $('#update-text').textContent = `Actualizar a v${update.version}`;
+  btn.title = busy
+    ? 'Se puede actualizar cuando termine la grabación'
+    : `Instala la versión ${update.version} y vuelve a abrir LoL Recorder (tenés la ${update.current})`;
+}
+$('#btn-update').onclick = async () => {
+  $('#update-text').textContent = 'Instalando…';
+  $('#btn-update').disabled = true;
+  if (!(await api.installUpdate())) renderUpdate();
+};
+api.onUpdate((u) => { update = u; renderUpdate(); });
+api.getUpdate().then((u) => { update = u; renderUpdate(); });
+
 api.onLibraryChanged(loadLibrary);
 api.getStatus().then((s) => { status = s; renderStatus(); });
 loadLibrary();

@@ -6,10 +6,13 @@ const settings = require('./settings');
 const { GameWatcher } = require('./watcher');
 const { Recorder, finalizeVideo } = require('./recorder');
 const { buildMeta } = require('./meta');
+const { ffmpegBin } = require('./ffmpeg');
+const updater = require('./updater');
 
-// Identidad propia en Windows: el mismo ID que llevan los accesos directos
-// (scripts/shortcut.js), así la barra de tareas y el menú Inicio muestran nuestro ícono.
-const APP_ID = 'LoLRecorder.App';
+// Identidad propia en Windows (AppUserModelID): la app instalada usa el appId de
+// package.json, el mismo que lleva su acceso directo. En desarrollo (electron.exe) usa
+// otro ID, el de scripts/shortcut.js, para que Windows no mezcle las dos en el menú Inicio.
+const APP_ID = app.isPackaged ? 'com.lolrecorder.app' : 'com.lolrecorder.app.dev';
 const ASSETS = path.join(__dirname, '..', 'assets');
 const ICON = path.join(ASSETS, 'icon.ico');
 const TRAY_IDLE = path.join(ASSETS, 'tray-idle.ico');
@@ -17,6 +20,9 @@ const TRAY_REC = path.join(ASSETS, 'tray-rec.ico');
 // Con --tray (inicio con Windows) la app arranca escondida en la bandeja
 const LAUNCHED_HIDDEN = process.argv.includes('--tray');
 if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
+
+// Pruebas: otra carpeta de datos, para correr al lado de la app instalada
+if (process.env.LOLREC_USERDATA) app.setPath('userData', process.env.LOLREC_USERDATA);
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -183,7 +189,7 @@ async function endSession() {
     meta.file = sess.id + '.mp4';
     meta.hasAudio = !!a;
     const offset = a ? (a.startWall - sess.startWall) / 1000 : 0;
-    await finalizeVideo(s.ffmpegPath || 'ffmpeg', sess.part, a ? a.file : sess.base + '.audio.webm', offset, sess.base + '.mp4');
+    await finalizeVideo(ffmpegBin(s), sess.part, a ? a.file : sess.base + '.audio.webm', offset, sess.base + '.mp4');
     fs.writeFileSync(sess.base + '.json', JSON.stringify(meta, null, 2));
   } catch (e) {
     lastError = 'Error al guardar la grabación: ' + e.message;
@@ -231,7 +237,7 @@ async function recoverOrphans() {
     if (session && session.id === id) continue;
     const base = path.join(s.outputDir, id);
     const createdAt = fs.statSync(base + '.part.mp4').mtime;
-    await finalizeVideo(s.ffmpegPath || 'ffmpeg', base + '.part.mp4', null, 0, base + '.mp4');
+    await finalizeVideo(ffmpegBin(s), base + '.part.mp4', null, 0, base + '.mp4');
     fs.rmSync(base + '.audio.webm', { force: true });
     if (!fs.existsSync(base + '.json')) {
       const meta = { id, file: id + '.mp4', createdAt: createdAt.toISOString(), champion: 'Grabación recuperada', duration: 0, events: [], recovered: true };
@@ -291,6 +297,9 @@ ipcMain.handle('lib:open-folder', () => {
   fs.mkdirSync(dir, { recursive: true });
   return shell.openPath(dir);
 });
+ipcMain.handle('update:get', () => updater.getUpdateState());
+// No se instala en medio de una grabación: se cortaría el video
+ipcMain.handle('update:install', () => (session || finalizing ? false : updater.installUpdate()));
 ipcMain.handle('settings:get', () => settings.load());
 ipcMain.handle('settings:save', (_e, patch) => {
   const before = settings.load();
@@ -332,6 +341,7 @@ function createWindow() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   // Cerrar con la X esconde la ventana en la bandeja (si está activado en Ajustes):
   // la app sigue vigilando el juego y graba la próxima partida.
+  win.on('focus', () => updater.checkForUpdate());
   win.on('close', (e) => {
     if (appQuitting || !settings.load().closeToTray) return;
     e.preventDefault();
@@ -451,6 +461,7 @@ app.whenReady().then(() => {
   applyStartWithWindows(settings.load().startWithWindows);
   createAudioWindow();
   watcher.start();
+  updater.initUpdater((u) => send('update', u));
   setTimeout(() => recoverOrphans().catch((e) => console.warn('recover', e)), 3000);
 
   // Prueba de humo: LOLREC_SELFTEST=1 graba 6 s, guarda y sale.
