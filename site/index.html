@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LoL Recorder: graba tus partidas de League of Legends automáticamente</title>
+  <meta name="description" content="LoL Recorder detecta tu partida de League of Legends, la graba sola y la guarda con cada kill, muerte y objetivo marcado en la línea de tiempo. Gratis, para Windows." />
+  <meta name="theme-color" content="#081614" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="preload" href="fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+
+  <header class="top">
+    <a class="top-brand" href="#" aria-label="LoL Recorder, inicio">
+      <img src="assets/logo-mark.svg" alt="" width="56" height="29" />
+      <span>LoLRecorder</span>
+    </a>
+    <nav class="top-nav" aria-label="Secciones">
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#funciones">Funciones</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <a class="btn btn-lime btn-sm" href="descargas/LoLRecorder-Setup.exe" download>Descargar</a>
+  </header>
+
+  <main id="main">
+    <!-- Portada: titular + reproductor de ejemplo -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title"><span class="nw">Cada partida,</span> <span class="hl nw">grabada sola.</span></h1>
+        <div class="hero-side">
+          <p class="lede">LoL Recorder detecta cuándo empieza tu partida de League of Legends, la graba y la guarda con cada kill, muerte y objetivo marcado en la línea de tiempo.</p>
+          <div class="cta-row">
+            <a class="btn btn-lime" href="descargas/LoLRecorder-Setup.exe" download>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+              Descargar para Windows
+            </a>
+            <a class="btn btn-ghost" href="#como-funciona">Cómo funciona</a>
+          </div>
+          <p class="fine">Gratis · Sin cuenta · Para Windows</p>
+        </div>
+      </div>
+
+      <figure class="deck" id="deck" aria-label="Partida de ejemplo con sus eventos marcados">
+        <div class="deck-bar">
+          <span class="deck-rec"><span class="rec-dot" aria-hidden="true"></span>Partida de ejemplo</span>
+          <span class="deck-meta">Victoria · 12 / 3 / 9 · Grieta del Invocador</span>
+        </div>
+        <div class="deck-readout" aria-live="polite">
+          <span class="readout-time" id="readout-time">00:00</span>
+          <span class="readout-label" id="readout-label">Empieza la partida</span>
+        </div>
+        <div class="track" id="track" role="group" aria-label="Línea de tiempo de la partida">
+          <div class="track-fill" id="track-fill"></div>
+          <div class="track-head" id="track-head" aria-hidden="true"></div>
+          <div class="track-marks" id="track-marks"></div>
+        </div>
+        <div class="track-scale" aria-hidden="true"><span>0:00</span><span>10:00</span><span>20:00</span><span>31:40</span></div>
+        <figcaption class="deck-legend">
+          <span><i class="k-kill"></i>Asesinato</span>
+          <span><i class="k-death"></i>Muerte</span>
+          <span><i class="k-assist"></i>Asistencia</span>
+          <span><i class="k-obj"></i>Objetivo</span>
+          <span><i class="k-struct"></i>Estructura</span>
+          <span class="legend-note">Datos de ejemplo. Tocá un marcador para saltar.</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Qué queda marcado -->
+    <section class="marks" aria-labelledby="marks-title">
+      <h2 id="marks-title">Qué queda marcado en cada partida</h2>
+      <ul class="marks-list">
+        <li>Asesinatos</li>
+        <li>Muertes</li>
+        <li>Asistencias</li>
+        <li>Multikills</li>
+        <li>Primera sangre</li>
+        <li>Dragones</li>
+        <li>Barón Nashor</li>
+        <li>Heraldo</li>
+        <li>Larvas del Vacío</li>
+        <li>Atakhan</li>
+        <li>Torres</li>
+        <li>Inhibidores</li>
+        <li>Aces</li>
+      </ul>
+      <p class="marks-note">Hacés clic en el evento y el video salta unos segundos antes, para que veas la jugada completa.</p>
+    </section>
+
+    <!-- Cómo funciona -->
+    <section class="how" id="como-funciona" aria-labelledby="how-title">
+      <h2 id="how-title">Así funciona</h2>
+      <ol class="how-steps">
+        <li>
+          <span class="step-time">Antes</span>
+          <h3>Abrís LoL Recorder</h3>
+          <p>Lo dejás abierto o minimizado en la bandeja. No hace falta cuenta ni configurar nada para empezar.</p>
+        </li>
+        <li>
+          <span class="step-time"><span class="rec-dot" aria-hidden="true"></span>En partida</span>
+          <h3>Graba solo</h3>
+          <p>Cuando termina la pantalla de carga empieza a grabar la pantalla y el audio. Vos solo jugás.</p>
+        </li>
+        <li>
+          <span class="step-time">Después</span>
+          <h3>La partida te espera</h3>
+          <p>Al cerrar el juego se guarda con tu campeón, el resultado, el KDA y cada evento marcado.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Funciones -->
+    <section class="why" id="funciones" aria-labelledby="why-title">
+      <div class="why-lead">
+        <h2 id="why-title">Graba sin tocar el juego</h2>
+        <p>LoL Recorder sabe cuándo grabar y qué pasó en cada segundo gracias a la API local que el propio cliente del juego ofrece mientras jugás. No lee la memoria del juego ni modifica sus archivos.</p>
+        <p>La captura y la codificación usan tu placa de video, así el procesador queda libre para la partida.</p>
+      </div>
+      <dl class="specs">
+        <div><dt>Captura por GPU</dt><dd>Codifica con NVIDIA NVENC, AMD AMF o Intel Quick Sync. Si no hay, usa el procesador.</dd></div>
+        <div><dt>Audio del juego y micrófono</dt><dd>Graba el sonido de la PC y, si querés, tu voz, mezclados en el mismo video.</dd></div>
+        <div><dt>A prueba de cortes</dt><dd>Si se corta la luz o se cierra la app, la grabación se recupera al volver a abrirla.</dd></div>
+        <div><dt>Tu biblioteca</dt><dd>Cada partida con campeón, victoria o derrota, KDA, modo y duración. Buscás y filtrás en segundos.</dd></div>
+        <div><dt>Grabación manual</dt><dd>Un botón para grabar cuando quieras, aunque no estés en partida.</dd></div>
+        <div><dt>Tus archivos</dt><dd>Videos MP4 comunes en tu carpeta de Videos. Los movés, los editás o los compartís como quieras.</dd></div>
+      </dl>
+    </section>
+
+    <!-- Preguntas -->
+    <section class="faq" id="preguntas" aria-labelledby="faq-title">
+      <h2 id="faq-title">Preguntas</h2>
+      <div class="faq-list">
+        <details>
+          <summary>¿Cuánto cuesta?</summary>
+          <p>Nada. LoL Recorder se descarga y se usa gratis, sin cuenta.</p>
+        </details>
+        <details>
+          <summary>¿Modifica el juego?</summary>
+          <p>No. Solo consulta la API local que el cliente de League of Legends expone durante la partida y graba tu pantalla, como cualquier programa de grabación. No inyecta nada en el juego ni lee su memoria.</p>
+        </details>
+        <details>
+          <summary>¿Me baja los FPS?</summary>
+          <p>La captura y la codificación se hacen con el codificador por hardware de tu placa de video cuando está disponible, que es la forma más liviana de grabar. El impacto depende de tu equipo.</p>
+        </details>
+        <details>
+          <summary>¿Dónde se guardan las partidas?</summary>
+          <p>En tu PC, por defecto en <span class="path">Videos\LoL Recorder</span>. Podés elegir otra carpeta en Ajustes. Nada se sube a internet.</p>
+        </details>
+        <details>
+          <summary>¿Graba las partidas que miro como espectador?</summary>
+          <p>No. Graba solo las partidas que jugás vos. Igual podés usar “Grabar ahora” para grabar cualquier cosa a mano.</p>
+        </details>
+        <details>
+          <summary>¿Funciona en Mac?</summary>
+          <p>Por ahora LoL Recorder es solo para Windows.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Cierre -->
+    <section class="close" aria-labelledby="close-title">
+      <h2 id="close-title">Tu próxima partida<br />ya puede quedar grabada.</h2>
+      <a class="btn btn-ink" href="descargas/LoLRecorder-Setup.exe" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
+        Descargar para Windows
+      </a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-brand">
+      <img src="assets/logo-mark.svg" alt="" width="48" height="25" />
+      <span>LoLRecorder</span>
+    </div>
+    <p class="foot-legal">LoL Recorder no está respaldado por Riot Games y no refleja las opiniones de Riot Games ni de nadie involucrado oficialmente en la producción o gestión de League of Legends. League of Legends y Riot Games son marcas comerciales o registradas de Riot Games, Inc.</p>
+    <p class="foot-copy">© 2026 LoL Recorder</p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
