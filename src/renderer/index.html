@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: https://ddragon.leagueoflegends.com; media-src 'self' file: blob:; connect-src https://ddragon.leagueoflegends.com"
+  />
+  <title>LoL Recorder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div id="status" class="rec-card idle" role="status">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <div class="rec-card-text">
+        <h1 class="brand">LoL Recorder</h1>
+        <span id="status-text">Esperando partida…</span>
+      </div>
+    </div>
+    <button id="btn-manual" class="btn side-rec">Grabar ahora</button>
+
+    <nav class="side-nav" aria-labelledby="modes-label">
+      <h2 id="modes-label" class="side-label">Partidas</h2>
+      <ul id="modes" class="modes"></ul>
+    </nav>
+
+    <div class="side-foot">
+      <button id="btn-settings" class="side-link" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        Ajustes
+      </button>
+      <button id="btn-folder" class="side-link" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Abrir carpeta
+      </button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="error" class="error-banner" hidden></div>
+
+    <section class="viewer" aria-label="Reproductor">
+      <div id="empty" class="empty">
+        <h3>Todavía no hay nada para ver</h3>
+        <p>Dejá la app abierta y jugá: la partida se graba sola en cuanto termina la pantalla de carga y se guarda al cerrar el juego.</p>
+        <p class="muted">¿Querés probar? Tocá <b>Grabar ahora</b> para grabar tu pantalla unos segundos.</p>
+      </div>
+
+      <div id="player" class="player" hidden>
+        <div class="stage">
+          <div class="video-wrap">
+            <video id="video" controls preload="metadata"></video>
+          </div>
+          <aside id="details" class="details" aria-label="Eventos de la partida">
+            <div class="player-head">
+              <h2 id="p-title"></h2>
+              <div id="p-sub" class="muted"></div>
+              <div class="player-head-actions">
+                <button id="btn-show" class="btn ghost small">Mostrar archivo</button>
+                <button id="btn-delete" class="btn danger small">Eliminar</button>
+              </div>
+            </div>
+            <div id="filters" class="filters"></div>
+            <div id="event-list" class="event-list"></div>
+            <ul class="shortcuts muted" aria-label="Atajos de teclado">
+              <li><kbd>Espacio</kbd> pausa</li>
+              <li><kbd>←</kbd><kbd>→</kbd> 5 s</li>
+              <li><kbd>J</kbd><kbd>L</kbd> 10 s</li>
+              <li><kbd>N</kbd><kbd>P</kbd> evento</li>
+              <li><kbd>F</kbd> pantalla completa</li>
+            </ul>
+          </aside>
+        </div>
+
+        <div class="transport">
+          <div class="speeds" id="speeds">
+            <button type="button" data-speed="0.25" aria-pressed="false">0.25×</button>
+            <button type="button" data-speed="0.5" aria-pressed="false">0.5×</button>
+            <button type="button" data-speed="1" class="on" aria-pressed="true">1×</button>
+            <button type="button" data-speed="2" aria-pressed="false">2×</button>
+            <button type="button" data-speed="4" aria-pressed="false">4×</button>
+          </div>
+          <button id="btn-prev" class="icon-btn" title="Evento anterior (P)" aria-label="Evento anterior">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <div class="timeline-track">
+            <div id="timeline" class="timeline" title="Clic para saltar">
+              <div id="tl-ticks" class="tl-ticks"></div>
+              <div id="tl-progress" class="tl-progress"></div>
+              <div id="tl-markers"></div>
+            </div>
+            <div id="tl-scale" class="tl-scale" aria-hidden="true"></div>
+          </div>
+          <button id="btn-next" class="icon-btn" title="Evento siguiente (N)" aria-label="Evento siguiente">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <button id="btn-panel" class="icon-btn" type="button" aria-controls="details" aria-expanded="true" aria-label="Panel de eventos" title="Mostrar u ocultar eventos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="library" aria-labelledby="lib-title">
+      <div class="lib-bar">
+        <h2 id="lib-title" class="sr-only">Lista de partidas</h2>
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+          <input id="q" type="search" placeholder="Buscar campeón" aria-label="Buscar campeón" />
+        </label>
+        <div id="result-filter" class="seg" role="group" aria-label="Resultado">
+          <button type="button" data-result="" class="on" aria-pressed="true">Todas</button>
+          <button type="button" data-result="Win" aria-pressed="false">Victorias</button>
+          <button type="button" data-result="Lose" aria-pressed="false">Derrotas</button>
+        </div>
+        <span id="lib-count" class="muted"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="games">
+          <thead>
+            <tr>
+              <th scope="col">Campeón</th>
+              <th scope="col">Resultado</th>
+              <th scope="col" class="num">KDA</th>
+              <th scope="col">Modo</th>
+              <th scope="col" class="num">Duración</th>
+              <th scope="col" class="num">Fecha</th>
+              <th scope="col" class="num">Tamaño</th>
+            </tr>
+          </thead>
+          <tbody id="list"></tbody>
+        </table>
+        <p id="no-match" class="no-match muted" hidden>No hay partidas que coincidan con el filtro.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+  <dialog id="settings" class="settings">
+    <form method="dialog" id="settings-form">
+      <h2>Ajustes</h2>
+
+      <label class="field">
+        <span>Carpeta de grabaciones</span>
+        <div class="row">
+          <input id="s-outputDir" type="text" readonly />
+          <button type="button" id="s-choose" class="btn ghost small">Cambiar…</button>
+        </div>
+      </label>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Resolución</span>
+          <select id="s-height">
+            <option value="0">Nativa</option>
+            <option value="1440">1440p</option>
+            <option value="1080">1080p</option>
+            <option value="720">720p</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Cuadros por segundo</span>
+          <select id="s-fps">
+            <option value="30">30</option>
+            <option value="60">60</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Calidad</span>
+          <select id="s-quality">
+            <option value="alta">Alta (archivos grandes)</option>
+            <option value="media">Media</option>
+            <option value="baja">Baja (archivos chicos)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Monitor</span>
+          <select id="s-monitor">
+            <option value="0">Principal (1)</option>
+            <option value="1">Monitor 2</option>
+            <option value="2">Monitor 3</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="check"><input id="s-systemAudio" type="checkbox" /> Grabar audio del juego (todo el sonido de la PC, incluido Discord)</label>
+
+      <fieldset class="group">
+        <legend>Al iniciar y al cerrar</legend>
+        <label class="check"><input id="s-startWithWindows" type="checkbox" /> Abrir con Windows, escondida en la bandeja</label>
+        <label class="check"><input id="s-closeToTray" type="checkbox" /> Al cerrar la ventana, seguir en la bandeja y grabar la próxima partida</label>
+      </fieldset>
+
+      <div class="grid2">
+        <label class="field">
+          <span>Micrófono</span>
+          <select id="s-micDeviceId"><option value="">Sin micrófono</option></select>
+        </label>
+        <label class="field">
+          <span>Volumen del micrófono</span>
+          <input id="s-micVolume" type="range" min="0" max="2" step="0.1" />
+        </label>
+      </div>
+
+      <details>
+        <summary>Avanzado</summary>
+        <div class="grid2">
+          <label class="field">
+            <span>Codificador</span>
+            <select id="s-encoder">
+              <option value="auto">Automático</option>
+              <option value="h264_nvenc">NVIDIA (NVENC)</option>
+              <option value="h264_amf">AMD (AMF)</option>
+              <option value="h264_qsv">Intel (Quick Sync)</option>
+              <option value="libx264">CPU (x264)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Captura</span>
+            <select id="s-captureMethod">
+              <option value="ddagrab">Desktop Duplication (GPU)</option>
+              <option value="gdigrab">GDI (compatibilidad)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Ruta de ffmpeg (vacío = usar el del sistema)</span>
+          <input id="s-ffmpegPath" type="text" placeholder="C:\ffmpeg\bin\ffmpeg.exe" />
+        </label>
+        <p id="s-info" class="muted"></p>
+      </details>
+
+      <div class="dialog-actions">
+        <button value="cancel" class="btn ghost">Cancelar</button>
+        <button id="s-save" value="save" class="btn">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

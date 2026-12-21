@@ -1,0 +1,16 @@
+{
+  "name": "lol-recorder",
+  "version": "0.1.0",
+  "description": "Graba tus partidas de League of Legends y miralas con marcadores de eventos.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/make-icon.js",
+    "shortcut": "electron scripts/shortcut.js"
+  },
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "private": true
+}

@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "targets": [
+    "src/renderer/index.html",
+    "src/renderer/app.js",
+    "src/renderer/styles.css"
+  ],
+  "items": [
+    {
+      "kind": "file",
+      "value": "src/renderer/index.html",
+      "file": "src/renderer/index.html",
+      "line": 1
+    },
+    {
+      "kind": "link",
+      "value": "styles.css",
+      "line": 10,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "status",
+      "line": 15,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "status-text",
+      "line": 17,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "btn-manual",
+      "line": 20,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "btn-folder",
+      "line": 21,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "btn-settings",
+      "line": 22,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "error",
+      "line": 25,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "lib-count",
+      "line": 31,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "list",
+      "line": 33,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "empty",
+      "line": 37,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "player",
+      "line": 43,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "p-title",
+      "line": 46,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "p-sub",
+      "line": 47,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "btn-show",
+      "line": 50,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "btn-delete",
+      "line": 51,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "video",
+      "line": 56,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "timeline",
+      "line": 60,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "tl-progress",
+      "line": 61,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "tl-markers",
+      "line": 62,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "speeds",
+      "line": 65,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "btn-prev",
+      "line": 73,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "btn-next",
+      "line": 74,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "filters",
+      "line": 76,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "event-list",
+      "line": 81,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "settings",
+      "line": 88,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "settings-form",
+      "line": 89,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-outputDir",
+      "line": 95,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-choose",
+      "line": 96,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-height",
+      "line": 103,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-fps",
+      "line": 112,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-quality",
+      "line": 119,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-monitor",
+      "line": 127,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-systemAudio",
+      "line": 135,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-micDeviceId",
+      "line": 140,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-micVolume",
+      "line": 144,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-encoder",
+      "line": 153,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-captureMethod",
+      "line": 163,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-ffmpegPath",
+      "line": 171,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-info",
+      "line": 173,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "id",
+      "value": "s-save",
+      "line": 178,
+      "file": "src/renderer/index.html"
+    },
+    {
+      "kind": "file",
+      "value": "src/renderer/app.js",
+      "file": "src/renderer/app.js",
+      "line": 1
+    },
+    {
+      "kind": "file",
+      "value": "src/renderer/styles.css",
+      "file": "src/renderer/styles.css",
+      "line": 1
+    }
+  ]
+}
